@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { stripe, PRICE_TO_TIER } from "@/lib/stripe";
 import { createClient } from "@supabase/supabase-js";
 
-// Use service role for webhook (no user session)
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_ROLE_KEY || ""
-);
+function getServiceSupabase() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  );
+}
 
 export async function POST(request: Request) {
   const body = await request.text();
@@ -29,16 +30,16 @@ export async function POST(request: Request) {
       const dealerId = session.metadata?.dealerId;
       const tier = session.metadata?.tier;
       if (dealerId) {
-        await supabase.from("dealers").update({
+        await getServiceSupabase().from("dealers").update({
           subscription_tier: tier || "basic",
           stripe_subscription_id: typeof session.subscription === "string" ? session.subscription : null,
           subscription_status: "active",
         }).eq("id", dealerId);
 
         // Update user role to dealer
-        const { data: dealer } = await supabase.from("dealers").select("user_id").eq("id", dealerId).single();
+        const { data: dealer } = await getServiceSupabase().from("dealers").select("user_id").eq("id", dealerId).single();
         if (dealer) {
-          await supabase.from("profiles").update({ role: "dealer" }).eq("id", dealer.user_id);
+          await getServiceSupabase().from("profiles").update({ role: "dealer" }).eq("id", dealer.user_id);
         }
       }
       break;
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
       const invoice = event.data.object as unknown as { subscription?: string | null };
       const subId = typeof invoice.subscription === "string" ? invoice.subscription : null;
       if (subId) {
-        await supabase.from("dealers").update({ subscription_status: "active" }).eq("stripe_subscription_id", subId);
+        await getServiceSupabase().from("dealers").update({ subscription_status: "active" }).eq("stripe_subscription_id", subId);
       }
       break;
     }
@@ -57,14 +58,14 @@ export async function POST(request: Request) {
       const invoice = event.data.object as unknown as { subscription?: string | null };
       const subId = typeof invoice.subscription === "string" ? invoice.subscription : null;
       if (subId) {
-        await supabase.from("dealers").update({ subscription_status: "past_due" }).eq("stripe_subscription_id", subId);
+        await getServiceSupabase().from("dealers").update({ subscription_status: "past_due" }).eq("stripe_subscription_id", subId);
       }
       break;
     }
 
     case "customer.subscription.deleted": {
       const subscription = event.data.object;
-      await supabase.from("dealers").update({
+      await getServiceSupabase().from("dealers").update({
         subscription_status: "canceled",
         subscription_tier: "none",
       }).eq("stripe_subscription_id", subscription.id);
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
       const priceId = subscription.items.data[0]?.price?.id;
       const tier = priceId ? PRICE_TO_TIER[priceId] : undefined;
       if (tier) {
-        await supabase.from("dealers").update({ subscription_tier: tier }).eq("stripe_subscription_id", subscription.id);
+        await getServiceSupabase().from("dealers").update({ subscription_tier: tier }).eq("stripe_subscription_id", subscription.id);
       }
       break;
     }
