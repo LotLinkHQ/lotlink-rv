@@ -18,17 +18,17 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "RV Marketplace — Buy & Sell RVs",
-    template: "%s | RV Marketplace",
+    default: "LotLink — AI-Powered RV Marketplace",
+    template: "%s | LotLink",
   },
   description:
     "The first AI-powered RV marketplace. Discover your perfect RV with our Outfitter AI, Deal Score pricing, and trusted dealer network.",
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://rvmarketplace.com"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://www.lotlink.io"
   ),
   openGraph: {
     type: "website",
-    siteName: "RV Marketplace",
+    siteName: "LotLink",
     images: [{ url: "/og-default.png", width: 1200, height: 630 }],
   },
   twitter: {
